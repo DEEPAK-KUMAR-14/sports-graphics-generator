@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from datetime import datetime
 
 # Add scripts directory to python path
 sys.path.append(os.path.join(os.path.dirname(__file__), "scripts"))
@@ -33,6 +34,8 @@ def process_match_files():
     if not input_files:
         print(f"⚠️ No JSON files found in {input_dir}. Add match data files to process.")
         return
+
+    generated_any = False
 
     for file_name in input_files:
         input_file_path = os.path.join(input_dir, file_name)
@@ -71,13 +74,22 @@ def process_match_files():
                 print("🛡️ Routing to Fixture Renderer (fixture_image_renderer.py)...")
                 render_fixture_graphic(sport_payload, random_bg_path, output_file_path, sport_conf)
                 print(f"✅ Success! Football fixture graphic generated: {output_file_path}")
+                generated_any = os.path.isfile(output_file_path) or generated_any
             else:
                 print("⚽ Routing to Scorecard Renderer (image_renderer.py)...")
                 render_scorecard(sport_payload, random_bg_path, output_file_path, sport_conf)
                 print(f"✅ Success! Football scorecard graphic generated: {output_file_path}")
+                generated_any = os.path.isfile(output_file_path) or generated_any
 
         elif sport_type == "formula1":
             print(f"ℹ️ Formula 1 rendering schema detected for {file_name}. (Module can be hooked up here next!)")
+
+    if generated_any:
+        timestamp_path = os.path.join(project_root, "last_generated.txt")
+        timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
+        with open(timestamp_path, "w", encoding="utf-8") as timestamp_file:
+            timestamp_file.write(f"{timestamp}\n")
+        print(f"[timestamp] Updated {timestamp_path}")
 
 
 if __name__ == "__main__":

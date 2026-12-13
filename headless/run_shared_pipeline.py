@@ -10,7 +10,10 @@ from dotenv import load_dotenv
 def _resolve_shared_dir(project_root: Path) -> Path:
     raw = os.getenv("SHARED_FOLDER_DIR", "").strip()
     if raw:
-        return Path(raw).expanduser().resolve()
+        configured_dir = Path(raw).expanduser()
+        if not configured_dir.is_absolute():
+            configured_dir = project_root / configured_dir
+        return configured_dir.resolve()
     return (project_root.parent / "shared_folder").resolve()
 
 
