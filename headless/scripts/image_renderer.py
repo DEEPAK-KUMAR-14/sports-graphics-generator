@@ -1,4 +1,5 @@
 import os
+import re
 import requests
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
@@ -26,25 +27,63 @@ try:
 except ImportError:
     HAS_SVGLIB = False
 
-def load_team_logo(logos_dir, logo_name, size=(100, 100)):
+def _normalize_logo_name(value):
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    filename = os.path.basename(value.strip())
+    stem = os.path.splitext(filename)[0]
+    return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
+
+
+def load_team_logo(logos_dir, logo_name, size=(100, 100), team_name=""):
     """
-    Tries to load a team logo supporting extension-less JSON names (e.g. 'barca').
-    Uses cairosvg as primary renderer and svglib as fallback backup for SVGs.
+    Find logos by the configured logoName first, then fall back to the team name.
+    Both extension-less names and common team-name aliases are supported.
     """
-    if not logo_name:
+    aliases = {
+        "barcelona": "barca",
+        "fc-barcelona": "barca",
+        "real-madrid": "real",
+        "manchester-city": "man-city",
+        "manchester-united": "man-utd",
+        "tottenham-hotspur": "spurs",
+        "brighton-and-hove-albion": "brighton",
+        "newcastle-united": "newcastle",
+        "leeds-united": "leeds",
+    }
+    candidates = []
+    for value in (logo_name, team_name):
+        key = _normalize_logo_name(value)
+        if key:
+            for candidate in (key, aliases.get(key)):
+                if candidate and candidate not in candidates:
+                    candidates.append(candidate)
+
+    if not candidates:
         return None
 
-    extensions = ["", ".svg", ".png", ".jpg", ".jpeg"]
+    extensions = [".svg", ".png", ".jpg", ".jpeg"]
+    available_logos = {}
+    if os.path.isdir(logos_dir):
+        for filename in os.listdir(logos_dir):
+            stem, extension = os.path.splitext(filename)
+            if extension.lower() in extensions:
+                available_logos.setdefault(_normalize_logo_name(stem), {})[
+                    extension.lower()
+                ] = os.path.join(logos_dir, filename)
+
     logo_path = None
-    
-    for ext in extensions:
-        potential_path = os.path.join(logos_dir, logo_name + ext if not logo_name.endswith(ext) else logo_name)
-        if os.path.exists(potential_path):
-            logo_path = potential_path
+    for candidate in candidates:
+        for extension in extensions:
+            logo_path = available_logos.get(candidate, {}).get(extension)
+            if logo_path:
+                break
+        if logo_path:
             break
 
     if not logo_path or not os.path.exists(logo_path):
-        print(f"⚠️ Logo file not found for: '{logo_name}' in {logos_dir}")
+        requested = logo_name or team_name
+        print(f"⚠️ Logo file not found for: '{requested}' in {logos_dir}")
         return None
 
     ext = os.path.splitext(logo_path)[1].lower()
@@ -74,6 +113,11 @@ def load_team_logo(logos_dir, logo_name, size=(100, 100)):
                 print(f"Error converting SVG bytecode: {e}")
                 return None
         else:
+            if not HAS_CAIROSVG and not HAS_SVGLIB:
+                print(
+                    "SVG logo rendering is unavailable; install the dependencies "
+                    "from headless/requirements.txt."
+                )
             return None
     else:
         try:
@@ -192,7 +236,12 @@ def render_football_graphic(sport_payload, bg_path, output_file_path, output_con
     logo_a_x = MARGIN + 35  
     logo_a_y = 155     # Perfectly spaced below header badges
     
-    logo_a = load_team_logo(logos_dir, team_a.get("logoName", ""), size=(logo_a_size, logo_a_size))
+    logo_a = load_team_logo(
+        logos_dir,
+        team_a.get("logoName", ""),
+        size=(logo_a_size, logo_a_size),
+        team_name=team_a.get("name", ""),
+    )
     if logo_a:
         canvas.paste(logo_a, (logo_a_x, logo_a_y), logo_a)
         
@@ -217,7 +266,12 @@ def render_football_graphic(sport_payload, bg_path, output_file_path, output_con
     logo_b_x = width - MARGIN - logo_a_size - 70 #35*2 = 70
     logo_b_y = 155     # Perfectly spaced below header badges
     
-    logo_b = load_team_logo(logos_dir, team_b.get("logoName", ""), size=(logo_b_size, logo_b_size))
+    logo_b = load_team_logo(
+        logos_dir,
+        team_b.get("logoName", ""),
+        size=(logo_b_size, logo_b_size),
+        team_name=team_b.get("name", ""),
+    )
     if logo_b:
         canvas.paste(logo_b, (logo_b_x, logo_b_y), logo_b)
         

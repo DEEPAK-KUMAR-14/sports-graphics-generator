@@ -1,66 +1,13 @@
 import os
 import requests
-from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 
 from font_selector import get_font_selection, get_styled_font
+from image_renderer import load_team_logo
 from text_formatter import wrap_team_name
 import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from config.font_layouts import get_font_layout
-
-try:
-    import cairosvg
-    HAS_CAIROSVG = True
-except ImportError:
-    HAS_CAIROSVG = False
-
-try:
-    from svglib.svglib import svg2rlg
-    from reportlab.graphics import renderPM
-    HAS_SVGLIB = True
-except ImportError:
-    HAS_SVGLIB = False
-
-def load_team_logo(logos_dir, logo_name, size=(100, 100)):
-    if not logo_name:
-        return None
-    extensions = ["", ".svg", ".png", ".jpg", ".jpeg"]
-    logo_path = None
-    for ext in extensions:
-        potential_path = os.path.join(logos_dir, logo_name + ext if not logo_name.endswith(ext) else logo_name)
-        if os.path.exists(potential_path):
-            logo_path = potential_path
-            break
-    if not logo_path or not os.path.exists(logo_path):
-        return None
-    ext = os.path.splitext(logo_path)[1].lower()
-    if ext == ".svg":
-        png_data = None
-        if HAS_CAIROSVG:
-            try:
-                png_data = cairosvg.svg2png(url=logo_path, output_width=size[0], output_height=size[1])
-            except Exception:
-                pass
-        if not png_data and HAS_SVGLIB:
-            try:
-                drawing = svg2rlg(logo_path)
-                img_io = BytesIO()
-                renderPM.drawToFile(drawing, img_io, fmt="PNG")
-                img_io.seek(0)
-                png_data = img_io.read()
-            except Exception:
-                pass
-        if png_data:
-            try:
-                return Image.open(BytesIO(png_data)).resize(size).convert("RGBA")
-            except Exception:
-                return None
-    else:
-        try:
-            return Image.open(logo_path).resize(size).convert("RGBA")
-        except Exception:
-            return None
 
 def resize_and_crop_background(img, target_width, target_height):
     img_width, img_height = img.size
@@ -135,7 +82,12 @@ def render_fixture_graphic(sport_payload, bg_path, output_file_path, output_conf
     # 4. Team A (Left)
     logo_a_size = 175
     logo_a_x = MARGIN + 35
-    logo_a = load_team_logo(logos_dir, team_a.get("logoName", ""), size=(logo_a_size, logo_a_size))
+    logo_a = load_team_logo(
+        logos_dir,
+        team_a.get("logoName", ""),
+        size=(logo_a_size, logo_a_size),
+        team_name=team_a.get("name", ""),
+    )
     if logo_a:
         canvas.paste(logo_a, (logo_a_x, 155), logo_a)
         
@@ -150,7 +102,12 @@ def render_fixture_graphic(sport_payload, bg_path, output_file_path, output_conf
 
     # 5. Team B (Right)
     logo_b_x = width - MARGIN - logo_a_size - 70 #35*2 = 70
-    logo_b = load_team_logo(logos_dir, team_b.get("logoName", ""), size=(logo_a_size, logo_a_size))
+    logo_b = load_team_logo(
+        logos_dir,
+        team_b.get("logoName", ""),
+        size=(logo_a_size, logo_a_size),
+        team_name=team_b.get("name", ""),
+    )
     if logo_b:
         canvas.paste(logo_b, (logo_b_x, 155), logo_b)
         

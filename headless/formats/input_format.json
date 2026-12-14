@@ -7,12 +7,12 @@
     "fixtureHookText": "string",
     "teamA": {
       "name": "string",
-      "logoName": "string",
+      "logoName": "optional filename/ID; defaults to a normalized team name",
       "score": "string"
     },
     "teamB": {
       "name": "string",
-      "logoName": "string",
+      "logoName": "optional filename/ID; defaults to a normalized team name",
       "score": "string"
     }
   }

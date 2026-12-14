@@ -106,6 +106,9 @@ JSON.
 
 - Use the examples in `headless/formats/input_format.json` and
   `headless/formats/input_format.text` as the input schema reference.
+- Team logos are selected by `logoName` first, then by a normalized team name.
+  Add required image assets using the filename stems listed in
+  `headless/assets/team-logos/REQUIRED_LOGOS.md`.
 - Football inputs support `imageType` values `fixture` and `scorecard`.
 - Output format, dimensions, and quality are configured in
   `headless/formats/output_format.json`.

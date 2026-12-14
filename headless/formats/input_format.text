@@ -6,13 +6,13 @@
     "fixtureHookText": "Optional center hook text for fixtures (e.g., FIXTURES • H2H • LINEUP PREDICTION)",
     "teamA": {
       "name": "Team A full name (auto-wrapped at 15 chars)",
-      "logoName": "Filename/ID of team logo (supports svg/png without extension)",
+      "logoName": "Optional filename/ID of team logo; supports svg/png/jpg/jpeg without extension and falls back to the normalized team name",
       "score": "Match score (Ignored and automatically set to 'VS' if imageType is 'fixture')",
       "scorers": ["List of goalscorers"] // Omitted or ignored automatically if imageType is 'fixture'
     },
     "teamB": {
       "name": "Team B full name",
-      "logoName": "Filename/ID of team logo",
+      "logoName": "Optional filename/ID of team logo; supports svg/png/jpg/jpeg without extension and falls back to the normalized team name",
       "score": "Match score",
       "scorers": ["List of goalscorers"]
     }
