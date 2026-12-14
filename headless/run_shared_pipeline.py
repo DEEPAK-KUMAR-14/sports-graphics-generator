@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -28,7 +29,6 @@ def main() -> None:
     shared_dir = _resolve_shared_dir(project_root)
     shared_input = shared_dir / "input"
     shared_output = shared_dir / "output"
-    shared_processed = shared_dir / "processed"
 
     local_input = project_root / "input"
     local_output = project_root / "output"
@@ -37,20 +37,27 @@ def main() -> None:
     print(f"[shared] Using shared folder: {shared_dir}")
     print(f"[env] Using Python: {sys.executable}")
 
-    for folder in (shared_input, shared_output, shared_processed, local_input, local_output):
+    for folder in (shared_input, shared_output, local_input, local_output):
         folder.mkdir(parents=True, exist_ok=True)
 
     json_files = sorted(shared_input.glob("*.json"))
     if not json_files:
-        print(f"[shared] No new JSON files in {shared_input}")
+        print(f"[shared] No JSON files in {shared_input}")
         return
 
+    local_copies = []
     for src_json in json_files:
         dst_json = local_input / src_json.name
         shutil.copy2(src_json, dst_json)
+        local_copies.append(dst_json)
         print(f"[in] Copied {src_json.name} -> {dst_json}")
 
-    subprocess.run([sys.executable, str(generator_script)], cwd=str(headless_dir), check=True)
+    run_started_ns = time.time_ns()
+    try:
+        subprocess.run([sys.executable, str(generator_script)], cwd=str(headless_dir), check=True)
+    finally:
+        for local_copy in local_copies:
+            local_copy.unlink(missing_ok=True)
 
     for src_json in json_files:
         stem = src_json.stem
@@ -60,13 +67,18 @@ def main() -> None:
             if p.is_file()
             and p.stem == stem
             and p.suffix.lower() in {".webp", ".jpg", ".jpeg", ".png"}
+            and p.stat().st_mtime_ns >= run_started_ns
         ]
         for img_path in generated:
             dst_img = shared_output / img_path.name
             shutil.copy2(img_path, dst_img)
             print(f"[out] Copied {img_path.name} -> {dst_img}")
 
-        shutil.move(str(src_json), str(shared_processed / src_json.name))
+        if generated:
+            src_json.unlink()
+            print(f"[in] Removed {src_json.name} after successful rendering")
+        else:
+            print(f"[warn] No new graphic for {src_json.name}; leaving it in {shared_input}")
 
     print("[done] Shared pipeline cycle complete.")
 

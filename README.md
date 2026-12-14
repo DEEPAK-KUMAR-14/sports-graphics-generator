@@ -2,8 +2,8 @@
 
 Generate football fixture and scorecard graphics from JSON files. The shared
 pipeline reads new JSON files from a separate shared folder, renders the
-matching graphics, copies them to the shared output folder, and archives the
-input JSON files.
+matching graphics, copies them to the shared output folder, and removes source
+JSON files from the input queue after successful rendering.
 
 ## Folder layout
 
@@ -19,7 +19,6 @@ The shared working folder is its sibling:
 /run/media/neon/Private/shared_folder/
 ├── input/       # Add new JSON files here
 ├── output/      # Generated graphics are copied here
-└── processed/   # Input files are moved here after a pipeline run
 ```
 
 The shared-folder location is configured by `SHARED_FOLDER_DIR` in the
@@ -58,8 +57,8 @@ The `.env` file should contain:
 SHARED_FOLDER_DIR=../shared_folder
 ```
 
-The pipeline creates `input/`, `output/`, and `processed/` inside the shared
-folder when they do not already exist.
+The pipeline creates `input/` and `output/` inside the shared folder when they
+do not already exist.
 
 ## Daily run
 
@@ -75,16 +74,17 @@ folder when they do not already exist.
 
 3. Find generated graphics in
    `/run/media/neon/Private/shared_folder/output/` (`.webp` with the current
-   output settings). The source JSON files are moved to
-   `/run/media/neon/Private/shared_folder/processed/`.
+   output settings). A source JSON file is removed from `input/` after its
+   graphic is successfully generated and copied; files without a new graphic
+   remain in `input/` for retry.
 4. When finished, leave the virtual environment with `deactivate` (optional).
 
 The pipeline processes every `*.json` file currently in the shared `input/`
-folder. It also keeps local working copies and generated images in the
-project's `input/` and `output/` folders. After it generates an image, it
-overwrites `last_generated.txt` in the project root (next to this README) with
-only the local ISO-8601 timestamp, including timezone. Runs that generate no
-images leave the previous timestamp unchanged.
+folder. It uses temporary local working copies in the project's `input/`
+folder and keeps generated images in the project's `output/` folder. After it
+generates an image, it overwrites `last_generated.txt` in the project root
+(next to this README) with only the local ISO-8601 timestamp, including
+timezone. Runs that generate no images leave the previous timestamp unchanged.
 
 ## Run without the shared pipeline
 
@@ -99,7 +99,7 @@ python headless/generator.py
 
 This direct command writes generated images to the project's local `output/`
 folder and updates `last_generated.txt` in the project root when an image is
-generated. It does not copy files to the shared folders or archive the input
+generated. It does not copy files to the shared folders or remove the input
 JSON.
 
 ## Input and assets
